@@ -10,16 +10,26 @@ import CoreBluetooth // used for CBPeripheral
 
 class TabBarController: UITabBarController {
     
-    //MARK: IBInspectable
+    //MARK: Properties
     
     ///the first view that will be displayed
-    @IBInspectable let initialIndex: Int = 0
+    let initialIndex: Int = 0
     
     
     //MARK: UITabBarController
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        
+        tabBar.barStyle = .black
+        tabBar.backgroundColor = UIColor.systemRed
+        viewControllers = [
+            tabItem(HomeVC(), title: "Home", symbol: "house"),
+            tabItem(InjectVC(), title: "Inject", symbol: "cross.vial.fill"),
+            tabItem(HistoryVC(), title: "History", symbol: "book.circle"),
+            tabItem(SimulatorVC(), title: "Simulator", symbol: "scale.3d"),
+            tabItem(SettingsVC(), title: "Settings", symbol: "gear"),
+        ]
         
         //setting the view that initialy displayed
         selectedIndex = initialIndex
@@ -58,6 +68,11 @@ class TabBarController: UITabBarController {
                 changeTabBarColor(color:UIColor.systemRed)
             }
         }
+    }
+    
+    private func tabItem(_ controller: UIViewController, title: String, symbol: String) -> UIViewController {
+        controller.tabBarItem = UITabBarItem(title: title, image: UIImage(systemName: symbol), tag: 0)
+        return controller
     }
     
     public func changeTabBarColor(color:UIColor){

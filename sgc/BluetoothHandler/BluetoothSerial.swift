@@ -100,11 +100,11 @@ final class BluetoothSerial: NSObject, CBCentralManagerDelegate, CBPeripheralDel
         return centralManager.state == .poweredOn
     }
     
-    /// UUID of the service to look for.
-    var serviceUUID = CBUUID(string: "FFE0")
+    /// UUID of the service to look for (set in the Settings tab).
+    var serviceUUID: CBUUID { CBUUID(string: AppSettings.shared.serviceUUID) }
     
-    /// UUID of the characteristic to look for.
-    var characteristicUUID = CBUUID(string: "FFE1")
+    /// UUID of the characteristic to look for (set in the Settings tab).
+    var characteristicUUID: CBUUID { CBUUID(string: AppSettings.shared.characteristicUUID) }
     
     /// Whether to write to the HM10 with or without response. Set automatically.
     /// Legit HM10 modules (from JNHuaMao) require 'Write without Response',
@@ -139,6 +139,15 @@ final class BluetoothSerial: NSObject, CBCentralManagerDelegate, CBPeripheralDel
     /// Stop scanning for peripherals
     func stopScan() {
         centralManager.stopScan()
+    }
+
+    /// Drops the current connection and scans again, used after the UUIDs changed
+    func restartScan() {
+        if let peripheral = connectedPeripheral ?? pendingPeripheral {
+            centralManager.cancelPeripheralConnection(peripheral)
+        }
+        stopScan()
+        startScan()
     }
     
     /// Try to connect to the given peripheral

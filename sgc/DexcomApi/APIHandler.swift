@@ -32,11 +32,9 @@ class glucoseReading{
         }
         
         trendArrow = DEXCOM_TREND_ARROWS[trendNum]
-        var strTime = jsonGlucoseReading["WT"] as! String
-        strTime.removeLast()
-        strTime = String(strTime.dropFirst(5))
-        time = Date(timeIntervalSince1970: TimeInterval((Float)(Float(strTime)!/1000.0)))
-        //doesnt show accurate time - has about two hours error
+        //ST is the UTC time of the reading, the old WT field was about two hours off. The digits are milliseconds since 1970
+        let rawTime = (jsonGlucoseReading["ST"] ?? jsonGlucoseReading["WT"]) as? String ?? ""
+        time = Date(timeIntervalSince1970: (Double(rawTime.filter { $0.isNumber }) ?? 0) / 1000.0)
     }
 }
 
@@ -96,16 +94,15 @@ class Dexcom{
         let session = URLSession.shared
         
         var result: String! = nil
+        let semaphore = DispatchSemaphore(value: 0)
         //Create a data task
         let dataTask = session.dataTask(with: request as URLRequest, completionHandler: { (data, response, error) -> Void in
+            defer { semaphore.signal() }
             if (error != nil) {
                 print(error!)
             }
-            else if !data!.isEmpty{ //Got a response from the api
-                //Parse the data
-                do{
-                    result = String(bytes: data!, encoding: .utf8)!
-                }
+            else if let data = data, !data.isEmpty { //Got a response from the api
+                result = String(bytes: data, encoding: .utf8)
                 if result == nil{
                     print("Error when creating string from the api response")
                 }
@@ -113,15 +110,9 @@ class Dexcom{
         })
         //Fire off the data task
         dataTask.resume()
-        var count = 0
-        while(result == nil){
-            Thread.sleep(forTimeInterval: 1)
-            count += 1
-            if(count >= 20){
-                dataTask.cancel()
-                print("Error: couldnt get glucose values")
-                break //the functin will return nill at the end
-            }
+        if semaphore.wait(timeout: .now() + 20.0) == .timedOut {
+            dataTask.cancel()
+            print("Error: couldnt get glucose values")
         }
         return result
     }
@@ -162,6 +153,7 @@ class Dexcom{
     // MARK: Authentication
     func create_session(){
         validateAccount()
+        guard !username.isEmpty, !password.isEmpty else { return }
         var jsonBody: [String:String] = [
           "accountName": username,
           "password": password,
@@ -177,22 +169,23 @@ class Dexcom{
         let endpoint1 = DEXCOM_AUTHENTICATE_ENDPOINT
         let endpoint2 = DEXCOM_LOGIN_ID_ENDPOINT
         
-        account_id = request(method: "POST", endpoint: endpoint1, jsonBody: jsonBody)
-        account_id.removeLast()
-        account_id.removeFirst()
-        validateAccountID()
-        do {
-            jsonBody = [
-                "accountId": account_id!,
-                "password": password,
-                "applicationId": DEXCOM_APPLICATION_ID
-            ]
-            
-            session_id = request(method: "POST", endpoint: endpoint2,jsonBody: jsonBody)
-            session_id.removeLast()
-            session_id.removeFirst()
-            validateSessionID()
+        guard let accountResponse = request(method: "POST", endpoint: endpoint1, jsonBody: jsonBody), accountResponse.count > 2 else {
+            print(ACCOUNT_ERROR_UNKNOWN)
+            return
         }
+        account_id = String(accountResponse.dropFirst().dropLast())
+        validateAccountID()
+        jsonBody = [
+            "accountId": account_id!,
+            "password": password,
+            "applicationId": DEXCOM_APPLICATION_ID
+        ]
+        guard let sessionResponse = request(method: "POST", endpoint: endpoint2, jsonBody: jsonBody), sessionResponse.count > 2 else {
+            print(SESSION_ERROR_SESSION_NOT_FOUND)
+            return
+        }
+        session_id = String(sessionResponse.dropFirst().dropLast())
+        validateSessionID()
     }
     
     //this function can get at most 288 glucose reading in one api call
@@ -200,6 +193,7 @@ class Dexcom{
     ///get max_count glucsose readings within specified minutes.
     func getGlucoseReadings(minutes: Int = 1440, maxCount: Int = 288) ->[glucoseReading]!{
         validateSessionID()
+        guard let sessionID = session_id else { return nil }
         if (minutes < 1 || minutes > 1440) || (maxCount < 1 || maxCount > 1440){
             return []
         }
@@ -208,7 +202,7 @@ class Dexcom{
         var components = URLComponents(string: "\(base_url)/\(DEXCOM_GLUCOSE_READINGS_ENDPOINT)")!
 
         components.queryItems = [
-            URLQueryItem(name: "sessionId", value: session_id!),
+            URLQueryItem(name: "sessionId", value: sessionID),
             URLQueryItem(name: "minutes", value: String(minutes)),
             URLQueryItem(name: "maxCount", value: String(maxCount))
         ]
@@ -238,15 +232,17 @@ class Dexcom{
         let session = URLSession.shared
         
         var jsonGlucoseReadings: [[String:Any]]! = nil
+        let semaphore = DispatchSemaphore(value: 0)
         //Create a data task
         let dataTask = session.dataTask(with: request as URLRequest, completionHandler: { (data, response, error) -> Void in
+            defer { semaphore.signal() }
             if (error != nil) {
                 print(error!)
             }
-            else if !data!.isEmpty{ //Got a response from the api
+            else if let data = data, !data.isEmpty { //Got a response from the api
                 //Parse the data
                 do{
-                    jsonGlucoseReadings = try JSONSerialization.jsonObject(with: data!, options: .mutableContainers) as? [[String:Any]]
+                    jsonGlucoseReadings = try JSONSerialization.jsonObject(with: data, options: .mutableContainers) as? [[String:Any]]
                 }
                 catch{
                     print("Error when creating dictionary from the api response")
@@ -255,16 +251,12 @@ class Dexcom{
         })
         //Fire off the data task
         dataTask.resume()
-        var count = 0
-        while(jsonGlucoseReadings == nil){
-            Thread.sleep(forTimeInterval: 1)
-            count += 1
-            if(count >= 20){
-                dataTask.cancel()
-                print("Error: couldnt get glucose values")
-                return nil //the functin will return nill at the end
-            }
+        if semaphore.wait(timeout: .now() + 20.0) == .timedOut {
+            dataTask.cancel()
+            print("Error: couldnt get glucose values")
+            return nil
         }
+        guard jsonGlucoseReadings != nil else { return nil }
         //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
         var glucoseReadings: [glucoseReading] = []
         if jsonGlucoseReadings!.count == 0 {

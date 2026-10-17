@@ -13,13 +13,14 @@ class HistoryVC: UIViewController, UITableViewDelegate, UITableViewDataSource {
     //MARK: variables
     var historyArr :[(date: Date, message: String)] = []
     
-    //MARK: IBOutlet
-    @IBOutlet weak var history: UITableView!
+    //MARK: UI
+    let history = UITableView(frame: .zero, style: .plain)
     
     //MARK: functions
     override func viewDidLoad() {
         super.viewDidLoad()
 
+        buildLayout()
         history.delegate = self
         history.dataSource = self
         
@@ -30,6 +31,19 @@ class HistoryVC: UIViewController, UITableViewDelegate, UITableViewDataSource {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated) // No need for semicolon
         history.reloadData()
+    }
+    
+    private func buildLayout() {
+        history.register(UITableViewCell.self, forCellReuseIdentifier: "injectionCell")
+        history.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(history)
+        let safeArea = view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            history.topAnchor.constraint(equalTo: safeArea.topAnchor),
+            history.bottomAnchor.constraint(equalTo: safeArea.bottomAnchor),
+            history.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor),
+            history.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor),
+        ])
     }
     
     //MARK: listeners

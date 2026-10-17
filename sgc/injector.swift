@@ -8,11 +8,11 @@
 import Foundation
 
 let timeBetweenInjections = 50
-let maxGlucose: Int = 130
-let minGlucose: Int = 90
-let insulinFuctor: Float = 10.0
+var maxGlucose: Int { AppSettings.shared.targetHigh }
+var minGlucose: Int { AppSettings.shared.targetLow }
+var insulinFuctor: Float { Float(AppSettings.shared.dropPerUnit) }
 let aimForMiddle: Bool = true
-let targetGlucose = aimForMiddle ? (maxGlucose + minGlucose) / 2 : maxGlucose
+var targetGlucose: Int { aimForMiddle ? (maxGlucose + minGlucose) / 2 : maxGlucose }
 var lastinjection = Calendar.current.date(byAdding: .hour, value: -1, to: Date())!
 
 var injectionHandler: injector!
@@ -52,8 +52,8 @@ class injector {
             }
             
             //if somethign needed to be done:
-            if glucoseLevel >= 180{
-                tmpInsulinFuctor = 7.0
+            if glucoseLevel >= AppSettings.shared.highGlucoseFrom{
+                tmpInsulinFuctor = Float(AppSettings.shared.highDropPerUnit)
             }
             //calculating the suggestion //targetGlucose = 110 //insulinFuctor = 10
             return Int((Float)(glucoseLevel - targetGlucose) / tmpInsulinFuctor)

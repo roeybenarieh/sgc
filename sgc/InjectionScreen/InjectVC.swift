@@ -10,11 +10,11 @@ import AudioToolbox
 
 class InjectVC: UIViewController {
     
-    //MARK: IBOutlet variable
+    //MARK: UI
     
-    @IBOutlet weak var Status: UILabel!
+    let Status = UILabel()
     
-    @IBOutlet weak var InjectionAmount: UILabel!
+    let InjectionAmount = UILabel()
     //MARK: UIView
     
     var circle: UIImageView! = nil
@@ -42,6 +42,7 @@ class InjectVC: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        buildLayout()
         //initializing the circle
         circle = UIImageView(frame: CGRect(x: view.center.x, y: view.center.y, width: 1, height: 1))
         circle.backgroundColor = UIColor.systemMint
@@ -52,37 +53,98 @@ class InjectVC: UIViewController {
     }
     
     
-    //MARK: IBActions
+    private func buildLayout() {
+        Status.text = "Status: waiting for command"
+        Status.textAlignment = .center
+        Status.font = UIFont.systemFont(ofSize: 20)
+        Status.textColor = UIColor.systemBlue
+        Status.translatesAutoresizingMaskIntoConstraints = false
+        
+        InjectionAmount.text = "0.0"
+        InjectionAmount.textAlignment = .center
+        InjectionAmount.font = UIFont.systemFont(ofSize: 40)
+        
+        let presets = UIStackView(arrangedSubviews: [
+            makeButton(title: "1.0", style: .gray(), fontSize: 30, action: #selector(presetOne(_:))),
+            makeButton(title: "2.0", style: .gray(), fontSize: 30, action: #selector(presetTwo(_:))),
+            makeButton(title: "3.0", style: .gray(), fontSize: 31, action: #selector(presetThree(_:))),
+        ])
+        presets.distribution = .fillEqually
+        presets.spacing = 15
+        
+        let manual = UIStackView(arrangedSubviews: [
+            makeButton(title: "-", style: .tinted(), fontSize: 35, action: #selector(ClickMinus(_:))),
+            InjectionAmount,
+            makeButton(title: "+", style: .tinted(), fontSize: 35, action: #selector(ClickPlus(_:))),
+        ])
+        manual.distribution = .fillEqually
+        manual.spacing = 22
+        
+        let inject = makeButton(title: "Inject", style: .filled(), fontSize: 45, action: #selector(Inject(_:)))
+        
+        let stack = UIStackView(arrangedSubviews: [presets, manual, inject])
+        stack.axis = .vertical
+        stack.spacing = 50
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        
+        view.addSubview(Status)
+        view.addSubview(stack)
+        let safeArea = view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            stack.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+            stack.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor, constant: 15),
+            safeArea.trailingAnchor.constraint(equalTo: stack.trailingAnchor, constant: 16),
+            Status.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor),
+            Status.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor),
+            safeArea.bottomAnchor.constraint(equalTo: Status.bottomAnchor, constant: 15),
+        ])
+    }
+    
+    private func makeButton(title: String, style: UIButton.Configuration, fontSize: CGFloat, action: Selector) -> UIButton {
+        var configuration = style
+        configuration.title = title
+        configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
+            var outgoing = incoming
+            outgoing.font = UIFont.systemFont(ofSize: fontSize)
+            return outgoing
+        }
+        let button = UIButton(configuration: configuration, primaryAction: nil)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        button.addTarget(self, action: action, for: .touchUpInside)
+        return button
+    }
+    
+    //MARK: Actions
     
     
-    @IBAction func presetOne(_ sender: Any) {
+    @objc func presetOne(_ sender: Any) {
         amount = 10
     }
     
-    @IBAction func presetTwo(_ sender: Any) {
+    @objc func presetTwo(_ sender: Any) {
         amount = 20
     }
     
-    @IBAction func presetThree(_ sender: Any) {
+    @objc func presetThree(_ sender: Any) {
         amount = 30
     }
     
     //the -/+ buttons
     
-    @IBAction func ClickMinus(_ sender: Any) {
+    @objc func ClickMinus(_ sender: Any) {
         if amount > 0{
             amount -= 1
         }
     }
     
-    @IBAction func ClickPlus(_ sender: Any) {
+    @objc func ClickPlus(_ sender: Any) {
         if amount < 50{
             amount += 1
         }
     }
     
     //injection button
-    @IBAction func Inject(_ sender: Any) {
+    @objc func Inject(_ sender: Any) {
         if !busy && amount > 0{
             busy = true
             changeStatus(status: InjectionAmount.text! + " injection in progress")

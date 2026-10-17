@@ -86,12 +86,7 @@ class BluetoothHelper: BluetoothSerialDelegate{
     /// Called when a peripheral disconnected
     func serialDidDisconnect(_ peripheral: CBPeripheral, error: NSError?) {
         //remove the disconnected peripheral from the list
-        for index in 0...peripherals.count-1{
-            if peripherals[index].peripheral.isEqual(peripheral){
-                peripherals.remove(at: index)
-                break
-            }
-        }
+        peripherals.removeAll { $0.peripheral.isEqual(peripheral) }
         notifyBluetoothConnectionChanged(connectedToBluetooth:"false")
         serial.startScan()
         print("something disconnected")
@@ -108,7 +103,7 @@ class BluetoothHelper: BluetoothSerialDelegate{
             notifyBluetoothConnectionChanged(connectedToBluetooth:"true")
             finishLoop()
         }
-        else if secondsPased == 15{
+        else if secondsPased == AppSettings.shared.connectTimeout{
             notifyBluetoothConnectionChanged(connectedToBluetooth:"false")
             serial.disconnect()
             serial.startScan()
@@ -138,5 +133,13 @@ class BluetoothHelper: BluetoothSerialDelegate{
             sendMessage(message: "in" + String(amount))
             injectionSent = amount
         }
+    }
+
+    /// Forgets the found modules and scans again, used after the Bluetooth settings changed
+    func restartConnection() {
+        timer?.invalidate()
+        secondsPased = 0
+        peripherals.removeAll()
+        serial.restartScan()
     }
 }
