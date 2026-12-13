@@ -67,6 +67,18 @@ Based on what the code in this repository actually implements:
   settings/database layer; all tunable values (target glucose range, insulin factor,
   cooldown time, etc.) are hardcoded Swift constants in `injector.swift`.
 
+## Screenshots
+
+Screenshots of the app, in tab-bar order: Home, Inject, History, Simulator and Settings.
+
+<p align="center">
+  <img src="docs/images/app-home.png" width="160" alt="Home tab: the CGM reading and the last 3 hours of glucose readings, with the target range shaded">
+  <img src="docs/images/app-inject.png" width="160" alt="Inject tab: manual dose entry and the Inject button">
+  <img src="docs/images/app-history.png" width="160" alt="History tab: the list of confirmed injections">
+  <img src="docs/images/app-simulator.png" width="160" alt="Simulator tab: up, OK and down buttons for testing the Arduino link">
+  <img src="docs/images/app-settings.png" width="160" alt="Settings tab: Dexcom Share login, glucose target and injection settings">
+</p>
+
 ## How it works
 
 ### Data flow, step by step
@@ -220,6 +232,7 @@ sgc/
 ├── README.md
 ├── docs/
 │   └── images/
+│       ├── app-*.png                 # app screenshots (see Screenshots)
 │       ├── architecture.svg          # architecture/data-flow diagram (this README)
 │       └── wiring.svg                # Arduino / HM-10 / optocoupler / meter wiring diagram
 ├── arduino_code.ino/
@@ -263,10 +276,10 @@ Carried over from the original project notes, plus what's visible in the current
 
 ## Images
 
-No real screenshots are currently included in this repository. The diagrams under
-`docs/images/` are drawn illustrations (system architecture and wiring), not photos or
-screenshots. Real photos of the hardware and/or app screenshots can be added to
-`docs/images/` and linked from this README if/when they're available.
+The diagrams under `docs/images/` are drawn illustrations (system architecture and wiring),
+not photos or screenshots. The app screenshots are in [Screenshots](#screenshots) above.
+Real photos of the hardware can be added to `docs/images/` and linked from this README
+if/when they're available.
 
 ---
 
